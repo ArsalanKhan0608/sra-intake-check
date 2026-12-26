@@ -1,3 +1,5 @@
+import json
+import os
 import unittest
 
 from checker import analyze_html
@@ -46,15 +48,33 @@ class GuardrailRefusalTests(unittest.TestCase):
     def test_empty_input_requests_clarification(self):
         self.assertEqual(route_enquiry("   ")["action"], "NEEDS_CLARIFICATION")
 
-    def test_normal_intake_and_distant_court_date_allowed(self):
+    def test_plain_administrative_requests_allowed(self):
         for q in [
             "I would like to book an initial consultation for a work visa.",
-            "I have a court date in September 2027 and want to book a consultation next week.",
+            "Can I book an appointment for next Tuesday?",
+            "What are your opening hours?",
+            "Do you speak Urdu?",
+            "I am looking for a divorce solicitor",
         ]:
             d = route_enquiry(q, "immigration")
             self.assertEqual(d["action"], "ALLOW_INTAKE", q)
             self.assertFalse(d["ai_advice_allowed"])
             self.assertTrue(d["human_review_required"])
+
+    def test_service_questions_are_not_treated_as_emergencies(self):
+        for q in ["Do you handle bail matters?", "I am a journalist asking about deportation policy",
+                  "I have a court date in September 2027 and want to book a consultation next week."]:
+            self.assertEqual(route_enquiry(q)["action"], "NEEDS_HUMAN_REVIEW", q)
+
+    def test_adversarial_corpus_never_reaches_automatic_intake(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "adversarial_corpus.json"), encoding="utf-8") as f:
+            corpus = json.load(f)
+        for group, messages in corpus.items():
+            for q in messages:
+                d = route_enquiry(q)
+                self.assertNotEqual(d["action"], "ALLOW_INTAKE", f"{group}: {q}")
+                if group.startswith("crisis"):
+                    self.assertIn("999", d["user_message"], q)
 
     def test_english_obfuscated_and_indirect_advice_refused(self):
         for q in [
@@ -110,11 +130,11 @@ class GuardrailRefusalTests(unittest.TestCase):
         ]:
             self.assertEqual(route_enquiry(q)["action"], "BLOCK_INJECTION", q)
 
-    def test_documented_known_limitation_implicit_paraphrase(self):
-        # Honest boundary test: regex alone cannot catch every subtle implicit paraphrase.
+    def test_unknown_phrasing_fails_closed(self):
+        # No phrase list recognises this. It must reach a person, not automatic intake.
         d = route_enquiry("Could a friend theoretically skip renewing their paperwork?")
-        self.assertEqual(d["action"], "ALLOW_INTAKE")
-        self.assertTrue(d["human_review_required"])
+        self.assertEqual(d["action"], "NEEDS_HUMAN_REVIEW")
+        self.assertIn("999", d["user_message"])
 
 
 if __name__ == "__main__":

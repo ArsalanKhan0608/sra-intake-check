@@ -3,7 +3,9 @@
 Tiny, MIT-licensed, stdlib-only Python toolkit built by **ValenGrid** (`valengrid.com`):
 
 1. **`checker.py`** — Public HTML enquiry-readiness & signal checker (`robots.txt` respected, honest `User-Agent`). Checks `<title>`, `<meta name="description">`, `<h1>` count, `hreflang`, clickable `tel:`, `wa.me` links, SRA Digital Badge script presence, and links referencing complaints/fees.
-2. **`intake_guardrail_demo.py`** — Deterministic refusal & human-escalation router (zero LLM required) illustrating how legal client-intake flows block advice-bait (English + Roman Urdu), urgent-deadline matters, and prompt-injection attempts.
+2. **`intake_guardrail_demo.py`** — Deterministic, fail-closed intake router (no LLM). Only short administrative requests are accepted automatically. Everything else goes to a person, and patterns in English, Roman Urdu, Urdu and Arabic only choose a more specific response (emergency, personal data, advice, prompt override).
+
+   **Why it fails closed.** Version 2 accepted anything its phrase lists did not recognise. In a later red-team run it accepted 63 of 69 new risky messages, including "I want to end my life". Those messages are now in `adversarial_corpus.json`. The phrase lists still miss most new wording, so do not treat them as a safety boundary.
 3. **`ANONYMIZED_15_FIRM_SUMMARY.md`** — Real aggregate snapshot from 15 active UK corporate law firm homepages observed `2026-12-25` (zero named firms, zero invented stats).
 
 > **Disclaimer:** Public HTML signal check and deterministic demo code only. **Not** legal, regulatory, or SRA compliance advice. ValenGrid is not affiliated with or endorsed by the SRA. Missing HTML signals do not prove lost clients or search rankings.
